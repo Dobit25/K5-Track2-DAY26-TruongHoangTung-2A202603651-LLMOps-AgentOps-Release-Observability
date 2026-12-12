@@ -59,5 +59,49 @@ def decide(baseline: dict, candidate: dict, policy: dict) -> dict:
     Lưu ý: "score_drop" so với baseline chứ không so với một ngưỡng tuyệt đối, để bắt được trường hợp
     "tụt vài điểm nhưng vẫn trên ngưỡng" (slide §3, eval gate trong thực tế).
     """
-    # TODO CP3: hoàn thành hàm này. Dùng hàm check() ở trên để tạo từng check.
-    raise NotImplementedError("TODO CP3: decide")
+    reasons = []
+    for role, m in (("baseline", baseline), ("candidate", candidate)):
+        missing = [k for k in REQUIRED_METRICS if k not in m or m[k] is None]
+        if missing:
+            reasons.append(f"{role} thiếu metric: {', '.join(missing)}")
+            continue
+        if m["n"] < policy["min_samples"]:
+            reasons.append(f"{role} n={m['n']} < min_samples={policy['min_samples']}")
+        if m["judge_coverage"] < policy["min_judge_coverage"] - EPS:
+            reasons.append(f"{role} judge_coverage={m['judge_coverage']} < min_judge_coverage={policy['min_judge_coverage']}")
+
+    if not any(k not in baseline or baseline[k] is None for k in ("p95_latency_ms", "cost_per_item_usd")):
+        if baseline["p95_latency_ms"] <= 0:
+            reasons.append("baseline p95_latency_ms <= 0")
+        if baseline["cost_per_item_usd"] <= 0:
+            reasons.append("baseline cost_per_item_usd <= 0")
+
+    if reasons:
+        return {
+            "decision": "INCONCLUSIVE",
+            "policy_version": policy["policy_version"],
+            "checks": [],
+            "reasons": reasons,
+        }
+
+    abs_pol = policy["absolute"]
+    rel_pol = policy["relative"]
+    checks = [
+        check("json_valid_rate", candidate["json_valid_rate"], ">=", abs_pol["json_valid_rate_min"]),
+        check("tool_error_rate", candidate["tool_error_rate"], "<=", abs_pol["tool_error_rate_max"]),
+        check("score_drop", baseline["score"] - candidate["score"], "<=", rel_pol["score_drop_max"]),
+        check("p95_latency_ratio", candidate["p95_latency_ms"] / baseline["p95_latency_ms"], "<=", rel_pol["p95_latency_ratio_max"]),
+        check("cost_ratio", candidate["cost_per_item_usd"] / baseline["cost_per_item_usd"], "<=", rel_pol["cost_ratio_max"]),
+    ]
+
+    fail_reasons = [
+        f"{c['name']} không đạt: {c['value']:.4f} không thỏa {c['op']} {c['threshold']}"
+        for c in checks if not c["ok"]
+    ]
+    decision = "FAIL" if fail_reasons else "PASS"
+    return {
+        "decision": decision,
+        "policy_version": policy["policy_version"],
+        "checks": checks,
+        "reasons": fail_reasons,
+    }

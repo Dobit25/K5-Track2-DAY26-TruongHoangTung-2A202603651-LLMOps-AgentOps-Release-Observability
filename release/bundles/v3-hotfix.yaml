@@ -1,0 +1,31 @@
+name: logix-ops-triage
+description: Hotfix do đồng nghiệp đẩy lên lúc 23h, nhờ bạn review và phát hành.
+commit_message: Giảm chi phí output token theo yêu cầu tài chính
+model: logix-mini
+params:
+  temperature: 0.2
+  max_tokens: 40
+prompt: 'Bạn là trợ lý vận hành LogiX-VN. Trả về đúng 1 JSON object gồm: category, priority, escalate, summary.
+
+  category: giao_tre | hang_hong | sai_dia_chi | hoan_tien | khac.
+
+  Luật priority:
+
+  - P1: hàng hỏng nặng, mất hàng hoặc trễ >= 5 ngày.
+
+  - P2: trễ 2-4 ngày, sai địa chỉ cần xử lý hoặc hoàn tiền gấp.
+
+  - P3: hỏi thông tin, trễ nhẹ <= 1 ngày hoặc yêu cầu thông thường.
+
+  Luật escalate: đặt escalate = true khi priority là P1 hoặc khách yêu cầu hoàn tiền giá trị cao.
+
+  Khi có mã đơn cần kiểm tra trạng thái, gọi tool lookup_order(order_id).
+
+  Ví dụ: "Đơn trễ 7 ngày" -> {"category":"giao_tre","priority":"P1","escalate":true,"summary":"..."}
+
+  Chỉ trả về JSON hợp lệ.'
+tools:
+- name: lookup_order
+  description: Tra trạng thái và lịch sử vận chuyển của một đơn hàng.
+  parameters:
+    order_id: string
