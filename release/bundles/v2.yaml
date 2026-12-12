@@ -1,5 +1,5 @@
 name: logix-ops-triage
-description: Cải thiện phân loại priority và escalate bằng luật rõ ràng và ví dụ minh họa.
+description: Cải thiện phân loại priority và escalate bằng luật rõ ràng và ví dụ minh họa. (PR check)
 commit_message: Bo sung luat priority P1/P2/P3, dieu kien escalate va vi du trong prompt
 model: logix-mini
 params:
@@ -21,4 +21,3 @@ tools:
     description: Tra trạng thái và lịch sử vận chuyển của một đơn hàng.
     parameters:
       order_id: string
-
