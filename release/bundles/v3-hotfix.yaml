@@ -1,5 +1,5 @@
 name: logix-ops-triage
-description: Hotfix do đồng nghiệp đẩy lên lúc 23h, nhờ bạn review và phát hành.
+description: Hotfix do đồng nghiệp đẩy lên lúc 23h, nhờ bạn review và phát hành (PR check).
 commit_message: Giảm chi phí output token theo yêu cầu tài chính
 model: logix-mini
 params:
